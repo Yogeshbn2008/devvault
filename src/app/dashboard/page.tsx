@@ -5,6 +5,8 @@
 // It just displays static content — no interactivity needed yet.
 // Later, this will fetch the user's stats from Supabase.
 
+import Link from "next/link";
+
 export default function DashboardPage() {
   return (
     <div>
@@ -31,12 +33,12 @@ export default function DashboardPage() {
           <p className="text-muted-foreground">
             No entries yet. Start by recording your first ticket or learning.
           </p>
-          <a
+          <Link
             href="/dashboard/entries"
             className="inline-block mt-4 text-sm font-medium text-primary hover:underline"
           >
             Create your first entry →
-          </a>
+          </Link>
         </div>
       </div>
     </div>
