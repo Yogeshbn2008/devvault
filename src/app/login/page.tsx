@@ -16,18 +16,40 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
 
 export default function LoginPage() {
+  const router = useRouter();
   // useState works exactly like in CodeTrack
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  const handleSubmit = (e: React.FormEvent) => {
-    // React.FormEvent is TypeScript telling you: "this is a form event"
-    // In plain JS (CodeTrack), you'd skip the type annotation
+    const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // TODO: We'll connect Supabase auth here later
-    console.log("Login attempt:", { email, password });
+    setError("");
+    setLoading(true);
+
+    // Ask Supabase to check the email + password.
+    // On success, it saves the session in cookies automatically.
+    const supabase = createClient();
+    const { error: authError } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+
+    if (authError) {
+      setError(authError.message);
+      setLoading(false);
+      return;
+    }
+
+    // push = go to the dashboard; refresh = make the server re-read the new cookies
+    router.push("/dashboard");
+    router.refresh();
   };
 
   return (
@@ -85,11 +107,14 @@ export default function LoginPage() {
           </div>
 
           {/* Submit button */}
+                    {error && <p className="text-sm text-red-500">{error}</p>}
+
           <button
             type="submit"
-            className="w-full py-2.5 text-sm font-medium bg-primary text-primary-foreground rounded-lg hover:opacity-90 transition-opacity"
+            disabled={loading}
+            className="w-full py-2.5 text-sm font-medium bg-primary text-primary-foreground rounded-lg hover:opacity-90 transition-opacity disabled:opacity-50"
           >
-            Log in
+            {loading ? "Logging in..." : "Log in"}
           </button>
         </form>
 

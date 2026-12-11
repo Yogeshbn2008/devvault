@@ -8,16 +8,49 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
 
 export default function SignupPage() {
+  const router = useRouter();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  const handleSubmit = (e: React.FormEvent) => {
+    const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // TODO: Supabase signup goes here
-    console.log("Signup attempt:", { fullName, email, password });
+    setError("");
+    setMessage("");
+    setLoading(true);
+
+    // Create the user in Supabase Auth.
+    // options.data stores extra info (full name) on the user.
+    const supabase = createClient();
+    const { data, error: authError } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { data: { full_name: fullName } },
+    });
+
+    if (authError) {
+      setError(authError.message);
+      setLoading(false);
+      return;
+    }
+
+    // No session = Supabase wants the email confirmed first
+    if (!data.session) {
+      setMessage("Check your email and click the confirmation link, then log in.");
+      setLoading(false);
+      return;
+    }
+
+    router.push("/dashboard");
+    router.refresh();
   };
 
   return (
@@ -91,11 +124,15 @@ export default function SignupPage() {
             />
           </div>
 
+                    {error && <p className="text-sm text-red-500">{error}</p>}
+          {message && <p className="text-sm text-green-600">{message}</p>}
+
           <button
             type="submit"
-            className="w-full py-2.5 text-sm font-medium bg-primary text-primary-foreground rounded-lg hover:opacity-90 transition-opacity"
+            disabled={loading}
+            className="w-full py-2.5 text-sm font-medium bg-primary text-primary-foreground rounded-lg hover:opacity-90 transition-opacity disabled:opacity-50"
           >
-            Create account
+            {loading ? "Creating account..." : "Create account"}
           </button>
         </form>
 
