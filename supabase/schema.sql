@@ -35,8 +35,12 @@ create table public.entries (
 create index entries_user_id_created_at_idx
   on public.entries (user_id, created_at desc);
 
--- 3. ROW LEVEL SECURITY
--- Once enabled, NOBODY can read or write rows until a policy allows it.
+-- 3. ACCESS: GRANT first, then ROW LEVEL SECURITY
+-- GRANT = may logged-in users touch this table at all? (anon gets nothing)
+grant select, insert, update, delete on table public.entries to authenticated;
+
+-- RLS = which ROWS each user can see. Once enabled, nobody can read or
+-- write rows until a policy allows it.
 alter table public.entries enable row level security;
 
 create policy "Users can view their own entries"
