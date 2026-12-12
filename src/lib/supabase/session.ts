@@ -46,6 +46,14 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+   // Logged in + opening /login or /signup → go straight to the dashboard
+  const path = request.nextUrl.pathname;
+  if (user && (path === "/login" || path === "/signup")) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/dashboard";
+    return NextResponse.redirect(url);
+  }
+
   // Return supabaseResponse as-is, or the refreshed cookies get lost.
   return supabaseResponse;
 }

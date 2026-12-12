@@ -22,6 +22,9 @@
 // All three pages share this layout's sidebar. Zero extra code needed.
 
 import Link from "next/link";
+import { Suspense } from "react";
+import UserInfo from "@/components/user-info";
+import LogoutButton from "@/components/logout-button";
 
 // Navigation items — we'll expand this as we build features
 const navItems = [
@@ -62,8 +65,12 @@ export default function DashboardLayout({
 
         {/* User section at bottom */}
         <div className="pt-4 border-t border-border">
-          <p className="text-sm font-medium">Yogesh B N</p>
-          <p className="text-xs text-muted-foreground">yogesh@example.com</p>
+                   <Suspense
+            fallback={<p className="text-xs text-muted-foreground">Loading...</p>}
+          >
+            <UserInfo />
+          </Suspense>
+          <LogoutButton />
         </div>
       </aside>
 
