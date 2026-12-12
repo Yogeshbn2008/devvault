@@ -8,8 +8,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { EntryDetail } from "@/lib/types";
-import { updateEntry } from "./actions";
+import { updateEntry, deleteEntry } from "./actions";
 import EditForm from "./edit-form";
+import DeleteButton from "./delete-button";
 
 type EntryPageProps = {
   params: Promise<{ id: string }>;
@@ -55,6 +56,7 @@ async function EntryDetailView({ params }: EntryPageProps) {
   // bind() pre-fills the first argument (the id), so the form
   // only has to send the fields. The id never comes from the browser.
   const updateThisEntry = updateEntry.bind(null, entry.id);
+  const deleteThisEntry = deleteEntry.bind(null, entry.id);
 
   return (
     <div className="mt-6">
@@ -64,7 +66,8 @@ async function EntryDetailView({ params }: EntryPageProps) {
         <p className="mt-3 text-muted-foreground">{entry.what_happened}</p>
       )}
 
-      <EditForm entry={entry} action={updateThisEntry} />
+            <EditForm entry={entry} action={updateThisEntry} />
+      <DeleteButton action={deleteThisEntry} />
     </div>
   );
 }

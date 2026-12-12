@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 export type UpdateState = {
@@ -52,4 +53,16 @@ export async function updateEntry(
 
   refresh();
   return { error: null, saved: true };
+}
+
+export async function deleteEntry(id: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.from("entries").delete().eq("id", id);
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  // Entry is gone, so its page can't be shown anymore: go back to the list
+  redirect("/dashboard/entries");
 }
