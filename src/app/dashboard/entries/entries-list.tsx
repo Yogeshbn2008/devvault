@@ -1,8 +1,9 @@
 // ENTRIES LIST: a Server Component that reads from Supabase.
 // It reads cookies (who is logged in), so the page wraps it in <Suspense>.
 
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import type { Entry } from "@/lib/types";
+import { isEntryType, type Entry } from "@/lib/types";
 
 const TYPE_STYLES = {
   ticket: { icon: "🎫", label: "Ticket" },
@@ -10,16 +11,28 @@ const TYPE_STYLES = {
   learning: { icon: "💡", label: "Learning" },
 };
 
-export default async function EntriesList() {
-  const supabase = await createClient();
+type EntriesListProps = {
+  searchParams: Promise<{ type?: string }>;
+};
 
+export default async function EntriesList({ searchParams }: EntriesListProps) {
+  const { type } = await searchParams;
+  const supabase = await createClient();
   // SQL equivalent:
   //   SELECT id, type, ... FROM entries ORDER BY created_at DESC;
   // No "WHERE user_id = ..." needed — RLS adds that for us.
-  const { data, error } = await supabase
+    let query = supabase
     .from("entries")
     .select("id, type, title, what_happened, needs_details, resume_worthy, created_at")
     .order("created_at", { ascending: false });
+
+  // Only filter when the URL has a VALID type, e.g. ?type=bug
+  // (anything else, like ?type=hello, just shows all entries)
+  if (isEntryType(type)) {
+    query = query.eq("type", type); // SQL: WHERE type = 'bug'
+  }
+
+  const { data, error } = await query;
 
   if (error) {
     return <p className="text-sm text-red-500">Could not load entries: {error.message}</p>;
@@ -60,7 +73,11 @@ export default async function EntriesList() {
               </span>
             )}
           </div>
-          <h3 className="mt-2 font-medium">{entry.title}</h3>
+                    <h3 className="mt-2 font-medium">
+            <Link href={`/dashboard/entries/${entry.id}`} className="hover:underline">
+              {entry.title}
+            </Link>
+          </h3>
           {entry.what_happened && (
             <p className="mt-1 text-sm text-muted-foreground line-clamp-2">
               {entry.what_happened}

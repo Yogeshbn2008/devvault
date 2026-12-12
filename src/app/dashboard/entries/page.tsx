@@ -8,7 +8,15 @@
 import { Suspense } from "react";
 import EntriesList from "./entries-list";
 import QuickCapture from "./quick-capture";
-export default function EntriesPage() {
+import FilterTabs from "./filter-tabs";
+
+// searchParams = the ?type=bug part of the URL.
+// In Next.js 15+ it's a Promise: it only exists when a real request arrives.
+type EntriesPageProps = {
+  searchParams: Promise<{ type?: string }>;
+};
+
+export default function EntriesPage({ searchParams }: EntriesPageProps) {
   return (
     <div>
       <div className="flex items-center justify-between mb-8">
@@ -23,23 +31,15 @@ export default function EntriesPage() {
 
             <QuickCapture />
 
-      {/* Filter tabs — shows the entry type concept */}
-      <div className="flex gap-2 mb-6">
-        {["All", "Ticket", "Bug", "Learning"].map((tab) => (
-          <button
-            key={tab}
-            className="px-3 py-1.5 text-sm rounded-lg border border-border hover:bg-muted transition-colors"
-          >
-            {tab}
-          </button>
-        ))}
-      </div>
+            <Suspense fallback={<div className="h-9 mb-6" />}>
+        <FilterTabs searchParams={searchParams} />
+      </Suspense>
 
       {/* Empty state */}
             <Suspense
         fallback={<p className="text-sm text-muted-foreground">Loading entries...</p>}
       >
-        <EntriesList />
+        <EntriesList searchParams={searchParams} />
       </Suspense>
     </div>
   );

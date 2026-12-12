@@ -10,5 +10,19 @@ export type Entry = {
   what_happened: string | null;
   needs_details: boolean;
   resume_worthy: boolean;
-  created_at: string; // Postgres timestamptz arrives as an ISO string
+    created_at: string; // Postgres timestamptz arrives as an ISO string
 };
+
+// Full entry, used on the detail page
+export type EntryDetail = Entry & {
+  root_cause: string | null;
+  solution: string | null;
+  lesson: string | null;
+  difficulty: number | null;
+};
+
+// TYPE GUARD: checks a plain string at runtime, and tells TypeScript
+// "if this returns true, value is an EntryType".
+export function isEntryType(value: unknown): value is EntryType {
+  return value === "ticket" || value === "bug" || value === "learning";
+}
