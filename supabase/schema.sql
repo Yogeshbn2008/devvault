@@ -1,0 +1,79 @@
+-- =========================================================
+-- DevVault schema — v1: the entries table
+-- Run this in Supabase → SQL Editor → New query → Run
+-- =========================================================
+
+-- 1. THE TABLE
+-- One table for tickets, bugs and learnings (the "type" column says which).
+create table public.entries (
+  id            uuid primary key default gen_random_uuid(),
+
+  -- Who owns this entry. Defaults to the logged-in user.
+  -- "on delete cascade": if the user account is deleted, their entries go too.
+  user_id       uuid not null default auth.uid()
+                references auth.users (id) on delete cascade,
+
+  type          text not null check (type in ('ticket', 'bug', 'learning')),
+  title         text not null check (char_length(title) between 1 and 200),
+
+  -- Quick capture: just "what happened". The rest can be filled in later.
+  what_happened text,
+  root_cause    text,
+  solution      text,
+  lesson        text,
+
+  difficulty    smallint check (difficulty between 1 and 5),
+  needs_details boolean not null default true,
+  resume_worthy boolean not null default false,
+
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now()
+);
+
+-- 2. INDEX
+-- The most common query: "my entries, newest first". This makes it fast.
+create index entries_user_id_created_at_idx
+  on public.entries (user_id, created_at desc);
+
+-- 3. ROW LEVEL SECURITY
+-- Once enabled, NOBODY can read or write rows until a policy allows it.
+alter table public.entries enable row level security;
+
+create policy "Users can view their own entries"
+  on public.entries for select
+  to authenticated
+  using ((select auth.uid()) = user_id);
+
+create policy "Users can create their own entries"
+  on public.entries for insert
+  to authenticated
+  with check ((select auth.uid()) = user_id);
+
+create policy "Users can update their own entries"
+  on public.entries for update
+  to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
+
+create policy "Users can delete their own entries"
+  on public.entries for delete
+  to authenticated
+  using ((select auth.uid()) = user_id);
+
+-- 4. AUTO-UPDATE updated_at
+-- A trigger: Postgres runs this function automatically before every UPDATE.
+create or replace function public.set_updated_at()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+create trigger entries_set_updated_at
+  before update on public.entries
+  for each row
+  execute function public.set_updated_at();
