@@ -13,7 +13,7 @@ import FilterTabs from "./filter-tabs";
 // searchParams = the ?type=bug part of the URL.
 // In Next.js 15+ it's a Promise: it only exists when a real request arrives.
 type EntriesPageProps = {
-  searchParams: Promise<{ type?: string }>;
+    searchParams: Promise<{ type?: string; tag?: string }>;
 };
 
 export default function EntriesPage({ searchParams }: EntriesPageProps) {

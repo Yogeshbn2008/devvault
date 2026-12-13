@@ -13,6 +13,11 @@ export type Entry = {
     created_at: string; // Postgres timestamptz arrives as an ISO string
 };
 
+// Entry plus its tags, as returned by .select("..., tags(name)")
+export type EntryWithTags = Entry & {
+  tags: { name: string }[];
+};
+
 // Full entry, used on the detail page
 export type EntryDetail = Entry & {
   root_cause: string | null;

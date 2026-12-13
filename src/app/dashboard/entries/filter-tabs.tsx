@@ -13,12 +13,13 @@ const TABS = [
 ];
 
 type FilterTabsProps = {
-  searchParams: Promise<{ type?: string }>;
+    searchParams: Promise<{ type?: string; tag?: string }>;
 };
 
 export default async function FilterTabs({ searchParams }: FilterTabsProps) {
-  const { type } = await searchParams;
+   const { type, tag } = await searchParams;
   const active = isEntryType(type) ? type : null;
+  const activeTag = tag?.trim().toLowerCase();
 
   return (
     <nav className="flex gap-2 mb-6">
@@ -36,8 +37,18 @@ export default async function FilterTabs({ searchParams }: FilterTabsProps) {
           >
             {tab.label}
           </Link>
-        );
+                );
       })}
+
+      {/* When filtering by a tag, show it with an ✕ to clear it */}
+      {activeTag && (
+        <Link
+          href="/dashboard/entries"
+          className="px-3 py-1.5 text-sm rounded-lg bg-primary text-primary-foreground"
+        >
+          #{activeTag} ✕
+        </Link>
+      )}
     </nav>
   );
 }

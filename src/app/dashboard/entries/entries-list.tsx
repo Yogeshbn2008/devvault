@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { isEntryType, type Entry } from "@/lib/types";
+import { isEntryType, type EntryWithTags } from "@/lib/types";
 
 const TYPE_STYLES = {
   ticket: { icon: "🎫", label: "Ticket" },
@@ -12,19 +12,35 @@ const TYPE_STYLES = {
 };
 
 type EntriesListProps = {
-  searchParams: Promise<{ type?: string }>;
+  searchParams: Promise<{ type?: string; tag?: string }>;
 };
 
 export default async function EntriesList({ searchParams }: EntriesListProps) {
-  const { type } = await searchParams;
+    const { type, tag } = await searchParams;
+  const activeTag = tag?.trim().toLowerCase();
   const supabase = await createClient();
+    // tags(name) = "also fetch each entry's tags". Supabase sees that
+  // entry_tags links entries ↔ tags and does the JOIN for us.
+  // tag_filter:tags!inner(name) = a SECOND copy of the tags, used only to
+  // filter. !inner makes it an INNER JOIN: entries without a match drop out.
+  let columns: string =
+    "id, type, title, what_happened, needs_details, resume_worthy, created_at, tags(name)";
+  if (activeTag) {
+    columns += ", tag_filter:tags!inner(name)";
+  }
+
   // SQL equivalent:
   //   SELECT id, type, ... FROM entries ORDER BY created_at DESC;
   // No "WHERE user_id = ..." needed — RLS adds that for us.
     let query = supabase
     .from("entries")
-    .select("id, type, title, what_happened, needs_details, resume_worthy, created_at")
+        .select(columns)
     .order("created_at", { ascending: false });
+
+  // ?tag=supabase → only entries that have that tag
+  if (activeTag) {
+    query = query.eq("tag_filter.name", activeTag);
+  }
 
   // Only filter when the URL has a VALID type, e.g. ?type=bug
   // (anything else, like ?type=hello, just shows all entries)
@@ -38,8 +54,9 @@ export default async function EntriesList({ searchParams }: EntriesListProps) {
     return <p className="text-sm text-red-500">Could not load entries: {error.message}</p>;
   }
 
-  const entries = (data ?? []) as Entry[];
-
+    // "as unknown as": Supabase can't work out the type of a select string built at
+  // runtime, so we tell TypeScript the shape ourselves.
+  const entries = (data ?? []) as unknown as EntryWithTags[];
   if (entries.length === 0) {
     return (
       <div className="rounded-xl border border-border border-dashed p-16 text-center">
@@ -80,8 +97,24 @@ export default async function EntriesList({ searchParams }: EntriesListProps) {
           </h3>
           {entry.what_happened && (
             <p className="mt-1 text-sm text-muted-foreground line-clamp-2">
-              {entry.what_happened}
+                            {entry.what_happened}
             </p>
+          )}
+          {entry.tags.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {entry.tags
+                .map((t) => t.name)
+                .sort()
+                .map((name) => (
+                  <Link
+                    key={name}
+                    href={`/dashboard/entries?tag=${encodeURIComponent(name)}`}
+                    className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground hover:text-foreground"
+                  >
+                    #{name}
+                  </Link>
+                ))}
+            </div>
           )}
         </li>
       ))}
