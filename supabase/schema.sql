@@ -81,3 +81,95 @@ create trigger entries_set_updated_at
   before update on public.entries
   for each row
   execute function public.set_updated_at();
+
+  -- =========================================================
+-- v2: TAGS (many-to-many)
+--   entries ──< entry_tags >── tags
+-- =========================================================
+
+-- 1. TAGS: each user has their own list of tag names
+create table public.tags (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null default auth.uid()
+             references auth.users (id) on delete cascade,
+  -- stored lowercase and trimmed, so "JWT" and " jwt " are the same tag
+  name       text not null
+             check (name = lower(trim(name)) and char_length(name) between 1 and 30),
+  created_at timestamptz not null default now(),
+
+  -- the same user can't have two tags with the same name
+  -- (two DIFFERENT users can both have "jwt")
+  unique (user_id, name)
+);
+
+grant select, insert, update, delete on table public.tags to authenticated;
+alter table public.tags enable row level security;
+
+create policy "Users can view their own tags"
+  on public.tags for select to authenticated
+  using ((select auth.uid()) = user_id);
+
+create policy "Users can create their own tags"
+  on public.tags for insert to authenticated
+  with check ((select auth.uid()) = user_id);
+
+create policy "Users can update their own tags"
+  on public.tags for update to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
+
+create policy "Users can delete their own tags"
+  on public.tags for delete to authenticated
+  using ((select auth.uid()) = user_id);
+
+
+-- 2. ENTRY_TAGS: the JOIN TABLE. One row = "this entry has this tag".
+create table public.entry_tags (
+  entry_id uuid not null references public.entries (id) on delete cascade,
+  tag_id   uuid not null references public.tags (id) on delete cascade,
+
+  -- COMPOSITE primary key: the same tag can't be linked to the same entry twice
+  primary key (entry_id, tag_id)
+);
+
+-- The primary key already makes "tags of this entry" fast (entry_id comes first).
+-- This index makes the reverse fast: "entries with this tag".
+create index entry_tags_tag_id_idx on public.entry_tags (tag_id);
+
+-- No UPDATE: a link is either there or not. To change tags, delete + insert.
+grant select, insert, delete on table public.entry_tags to authenticated;
+alter table public.entry_tags enable row level security;
+
+-- entry_tags has no user_id, so the policies look it up with EXISTS:
+-- "allow this row if the entry it points to is mine"
+create policy "Users can view their own entry tags"
+  on public.entry_tags for select to authenticated
+  using (
+    exists (
+      select 1 from public.entries e
+      where e.id = entry_id and e.user_id = (select auth.uid())
+    )
+  );
+
+-- Linking needs BOTH the entry AND the tag to be mine
+create policy "Users can tag their own entries with their own tags"
+  on public.entry_tags for insert to authenticated
+  with check (
+    exists (
+      select 1 from public.entries e
+      where e.id = entry_id and e.user_id = (select auth.uid())
+    )
+    and exists (
+      select 1 from public.tags t
+      where t.id = tag_id and t.user_id = (select auth.uid())
+    )
+  );
+
+create policy "Users can untag their own entries"
+  on public.entry_tags for delete to authenticated
+  using (
+    exists (
+      select 1 from public.entries e
+      where e.id = entry_id and e.user_id = (select auth.uid())
+    )
+  );
