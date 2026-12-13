@@ -41,7 +41,7 @@ async function EntryDetailView({ params }: EntryPageProps) {
   const { data, error } = await supabase
     .from("entries")
     .select(
-      "id, type, title, what_happened, root_cause, solution, lesson, difficulty, needs_details, resume_worthy, created_at"
+            "id, type, title, what_happened, root_cause, solution, lesson, difficulty, needs_details, resume_worthy, created_at, tags(name)"
     )
     .eq("id", id)
     .maybeSingle(); // 0 rows → null instead of an error
@@ -51,8 +51,8 @@ async function EntryDetailView({ params }: EntryPageProps) {
     notFound();
   }
 
-  const entry = data as EntryDetail;
-
+   const entry = data as EntryDetail & { tags: { name: string }[] };
+  const tagNames = entry.tags.map((t) => t.name).sort();
   // bind() pre-fills the first argument (the id), so the form
   // only has to send the fields. The id never comes from the browser.
   const updateThisEntry = updateEntry.bind(null, entry.id);
@@ -66,7 +66,7 @@ async function EntryDetailView({ params }: EntryPageProps) {
         <p className="mt-3 text-muted-foreground">{entry.what_happened}</p>
       )}
 
-            <EditForm entry={entry} action={updateThisEntry} />
+            <EditForm entry={entry} tagNames={tagNames} action={updateThisEntry} />
       <DeleteButton action={deleteThisEntry} />
     </div>
   );

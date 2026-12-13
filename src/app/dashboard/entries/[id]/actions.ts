@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { parseTags, setEntryTags } from "@/lib/tags";
 
 export type UpdateState = {
   error: string | null;
@@ -47,8 +48,14 @@ export async function updateEntry(
     })
     .eq("id", id); // RLS also makes sure it's YOUR entry
 
-  if (error) {
+    if (error) {
     return { error: error.message, saved: false };
+  }
+
+  // Replace this entry's tags with whatever is in the Tags box now
+  const tagError = await setEntryTags(supabase, id, parseTags(formData.get("tags")));
+  if (tagError) {
+    return { error: `Details saved, but tags failed: ${tagError}`, saved: false };
   }
 
   refresh();

@@ -42,7 +42,13 @@ export default function QuickCapture() {
       <textarea
         name="what_happened"
         rows={2}
-        placeholder="What happened? (optional — a quick note is enough)"
+                placeholder="What happened? (optional — a quick note is enough)"
+        className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-primary/50"
+      />
+
+      <input
+        name="tags"
+        placeholder="Tags, comma-separated (optional) — e.g. jwt, auth, nextjs"
         className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-primary/50"
       />
 
