@@ -12,11 +12,12 @@ const TYPE_STYLES = {
 };
 
 type EntriesListProps = {
-  searchParams: Promise<{ type?: string; tag?: string }>;
+  searchParams: Promise<{ type?: string; tag?: string; q?: string }>;
 };
 
 export default async function EntriesList({ searchParams }: EntriesListProps) {
-    const { type, tag } = await searchParams;
+    const { type, tag, q } = await searchParams;
+  const search = q?.trim();
   const activeTag = tag?.trim().toLowerCase();
   const supabase = await createClient();
     // tags(name) = "also fetch each entry's tags". Supabase sees that
@@ -39,7 +40,13 @@ export default async function EntriesList({ searchParams }: EntriesListProps) {
 
   // ?tag=supabase → only entries that have that tag
   if (activeTag) {
-    query = query.eq("tag_filter.name", activeTag);
+        query = query.eq("tag_filter.name", activeTag);
+  }
+
+  // ?q=timeout → full-text search on the generated "search" column
+  // SQL: WHERE search @@ websearch_to_tsquery('english', 'timeout')
+  if (search) {
+    query = query.textSearch("search", search, { type: "websearch", config: "english" });
   }
 
   // Only filter when the URL has a VALID type, e.g. ?type=bug
@@ -57,6 +64,18 @@ export default async function EntriesList({ searchParams }: EntriesListProps) {
     // "as unknown as": Supabase can't work out the type of a select string built at
   // runtime, so we tell TypeScript the shape ourselves.
   const entries = (data ?? []) as unknown as EntryWithTags[];
+   if (entries.length === 0 && search) {
+    return (
+      <div className="rounded-xl border border-border border-dashed p-16 text-center">
+        <div className="text-4xl mb-4">🔍</div>
+        <h3 className="text-lg font-semibold">No results for &ldquo;{search}&rdquo;</h3>
+        <p className="text-sm text-muted-foreground mt-2 max-w-sm mx-auto">
+          Try a different word, or remove the type/tag filter.
+        </p>
+      </div>
+    );
+  }
+
   if (entries.length === 0) {
     return (
       <div className="rounded-xl border border-border border-dashed p-16 text-center">

@@ -13,22 +13,27 @@ const TABS = [
 ];
 
 type FilterTabsProps = {
-    searchParams: Promise<{ type?: string; tag?: string }>;
+   searchParams: Promise<{ type?: string; tag?: string; q?: string }>;
 };
 
 export default async function FilterTabs({ searchParams }: FilterTabsProps) {
-   const { type, tag } = await searchParams;
+   const { type, tag, q } = await searchParams;
   const active = isEntryType(type) ? type : null;
   const activeTag = tag?.trim().toLowerCase();
 
   return (
     <nav className="flex gap-2 mb-6">
       {TABS.map((tab) => {
-        const isActive = tab.value === active;
+                const isActive = tab.value === active;
+        // Keep the search text when switching tabs: ?type=bug&q=timeout
+        const params = new URLSearchParams();
+        if (tab.value) params.set("type", tab.value);
+        if (q) params.set("q", q);
+        const query = params.toString();
         return (
           <Link
             key={tab.label}
-            href={tab.value ? `/dashboard/entries?type=${tab.value}` : "/dashboard/entries"}
+            href={query ? `/dashboard/entries?${query}` : "/dashboard/entries"}
             className={`px-3 py-1.5 text-sm rounded-lg border transition-colors ${
               isActive
                 ? "bg-primary text-primary-foreground border-primary"

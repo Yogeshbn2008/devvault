@@ -9,11 +9,12 @@ import { Suspense } from "react";
 import EntriesList from "./entries-list";
 import QuickCapture from "./quick-capture";
 import FilterTabs from "./filter-tabs";
+import SearchBox from "./search-box";
 
 // searchParams = the ?type=bug part of the URL.
 // In Next.js 15+ it's a Promise: it only exists when a real request arrives.
 type EntriesPageProps = {
-    searchParams: Promise<{ type?: string; tag?: string }>;
+   searchParams: Promise<{ type?: string; tag?: string; q?: string }>;
 };
 
 export default function EntriesPage({ searchParams }: EntriesPageProps) {
@@ -31,7 +32,11 @@ export default function EntriesPage({ searchParams }: EntriesPageProps) {
 
             <QuickCapture />
 
-            <Suspense fallback={<div className="h-9 mb-6" />}>
+            <Suspense fallback={<div className="h-10 mb-4" />}>
+        <SearchBox searchParams={searchParams} />
+      </Suspense>
+
+      <Suspense fallback={<div className="h-9 mb-6" />}>
         <FilterTabs searchParams={searchParams} />
       </Suspense>
 
