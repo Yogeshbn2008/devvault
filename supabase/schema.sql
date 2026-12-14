@@ -173,3 +173,27 @@ create policy "Users can untag their own entries"
       where e.id = entry_id and e.user_id = (select auth.uid())
     )
   );
+
+
+-- =========================================================
+-- v3: FULL-TEXT SEARCH on entries
+-- =========================================================
+
+-- A GENERATED column: Postgres computes it from the other columns
+-- and recalculates it automatically on every insert/update.
+-- Title words get weight 'A' (most important), notes get 'B'.
+alter table public.entries
+  add column search tsvector
+  generated always as (
+    setweight(to_tsvector('english', coalesce(title, '')), 'A') ||
+    setweight(to_tsvector('english',
+      coalesce(what_happened, '') || ' ' ||
+      coalesce(root_cause, '')    || ' ' ||
+      coalesce(solution, '')      || ' ' ||
+      coalesce(lesson, '')
+    ), 'B')
+  ) stored;
+
+-- GIN index: like the index at the back of a book.
+-- Each word stem points to the rows that contain it.
+create index entries_search_idx on public.entries using gin (search);
