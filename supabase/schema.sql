@@ -197,3 +197,59 @@ alter table public.entries
 -- GIN index: like the index at the back of a book.
 -- Each word stem points to the rows that contain it.
 create index entries_search_idx on public.entries using gin (search);
+
+-- =========================================================
+-- v4: REVISION MODE (SM-2 spaced repetition)
+-- =========================================================
+
+-- 1. SM-2 STATE on each entry (one-to-one, so it lives on the row itself)
+alter table public.entries
+  add column interval_days    integer      not null default 1
+             check (interval_days >= 1),
+  add column ease_factor      numeric(3,2) not null default 2.50
+             check (ease_factor between 1.30 and 3.50),
+  add column review_count     integer      not null default 0,
+  add column last_reviewed_at timestamptz,
+  -- New entries become due one day after they are created
+  add column next_review_at   timestamptz  not null default (now() + interval '1 day');
+
+-- "What's due for me today?" → WHERE user_id = ... AND next_review_at <= now()
+create index entries_user_id_next_review_idx
+  on public.entries (user_id, next_review_at);
+
+
+-- 2. REVIEWS: history of every review (one entry → many reviews)
+create table public.reviews (
+  -- identity = an auto-incrementing number (1, 2, 3 ...), Postgres's
+  -- modern version of AUTO_INCREMENT. Fine here: review ids are never in URLs.
+  id                bigint generated always as identity primary key,
+  entry_id          uuid not null references public.entries (id) on delete cascade,
+  user_id           uuid not null default auth.uid()
+                    references auth.users (id) on delete cascade,
+  grade             text not null check (grade in ('again', 'hard', 'good', 'easy')),
+  new_interval_days integer not null check (new_interval_days >= 1),
+  reviewed_at       timestamptz not null default now()
+);
+
+-- For streaks and "reviews per day": WHERE user_id = ... ORDER BY reviewed_at
+create index reviews_user_id_reviewed_at_idx
+  on public.reviews (user_id, reviewed_at desc);
+
+-- APPEND-ONLY: users can read and add reviews, never edit or delete them.
+-- (Deleting an entry still removes its reviews, through ON DELETE CASCADE.)
+grant select, insert on table public.reviews to authenticated;
+alter table public.reviews enable row level security;
+
+create policy "Users can view their own reviews"
+  on public.reviews for select to authenticated
+  using ((select auth.uid()) = user_id);
+
+create policy "Users can review their own entries"
+  on public.reviews for insert to authenticated
+  with check (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.entries e
+      where e.id = entry_id and e.user_id = (select auth.uid())
+    )
+  );
