@@ -253,3 +253,50 @@ create policy "Users can review their own entries"
       where e.id = entry_id and e.user_id = (select auth.uid())
     )
   );
+
+-- =========================================================
+-- v5: ENTRY LINKS (many-to-many from entries to entries)
+-- =========================================================
+create table public.entry_links (
+  source_id  uuid not null references public.entries (id) on delete cascade,
+  target_id  uuid not null references public.entries (id) on delete cascade,
+  relation   text not null default 'related'
+             check (relation in ('related', 'caused_by')),
+  created_at timestamptz not null default now(),
+
+  primary key (source_id, target_id),
+  check (source_id <> target_id)
+);
+
+-- Only one link per pair: blocks B -> A when A -> B exists
+create unique index entry_links_pair_idx
+  on public.entry_links (least(source_id, target_id), greatest(source_id, target_id));
+
+-- Fast lookup from the other side
+create index entry_links_target_id_idx on public.entry_links (target_id);
+
+grant select, insert, delete on table public.entry_links to authenticated;
+alter table public.entry_links enable row level security;
+
+create policy "Users can view their own entry links"
+  on public.entry_links for select to authenticated
+  using (
+    exists (select 1 from public.entries e
+            where e.id = source_id and e.user_id = (select auth.uid()))
+  );
+
+create policy "Users can link their own entries"
+  on public.entry_links for insert to authenticated
+  with check (
+    exists (select 1 from public.entries e
+            where e.id = source_id and e.user_id = (select auth.uid()))
+    and exists (select 1 from public.entries e
+            where e.id = target_id and e.user_id = (select auth.uid()))
+  );
+
+create policy "Users can remove their own entry links"
+  on public.entry_links for delete to authenticated
+  using (
+    exists (select 1 from public.entries e
+            where e.id = source_id and e.user_id = (select auth.uid()))
+  );
