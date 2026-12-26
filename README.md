@@ -16,6 +16,7 @@ During an internship you work on dozens of tickets and debug problems in unfamil
 - **Full-text search:** Postgres full-text search with stemming ("timeout" also finds "timed out"), title matches weighted above notes, and web-style syntax (`"exact phrase"`, `-exclude`).
 - **Filters in the URL:** filter by type, tag and search text together (`?type=bug&tag=supabase&q=timeout`). Filtered views survive a refresh and can be bookmarked.
 - **Tags:** many-to-many tagging, click any tag chip to filter.
+- **Entry links:** connect entries as "related to" or "caused by"; each link shows on both entries.
 - **Revision mode:** spaced repetition with the SM-2 algorithm (Again / Hard / Good / Easy). Explain the entry out loud first, then reveal your notes and grade yourself. Each button previews its next interval.
 - **Resume page:** entries marked ⭐ resume-worthy, grouped by type, with one-click Markdown export.
 - **Dashboard:** entry counts, entries due for revision, entries needing details, and a daily review streak.
@@ -56,15 +57,16 @@ entries ──< reviews                    (one-to-many, append-only history)
 - **`entries`**: one table for tickets, bugs and learnings (a `type` column), plus SM-2 state and a generated full-text `search` column with a GIN index
 - **`tags`** / **`entry_tags`**: per-user tags and a join table with a composite primary key
 - **`reviews`**: one row per revision, used for the streak
+- **`entry_links`**: a many-to-many join table from entries to entries, with one link per pair and no self-links
 
 The full schema, including all RLS policies, is in [`supabase/schema.sql`](supabase/schema.sql).
 
 ## Security
 
 - **Row Level Security on every table.** The `entry_tags` policies use `EXISTS` to check that both the entry and the tag belong to the user.
-- **Least-privilege grants:** `entry_tags` can't be updated (only added or removed), and `reviews` is append-only (no update or delete).
+- **Least-privilege grants:** `entry_tags` can't be updated (only added or removed), and `reviews` is append-only (no update or delete). `entry_links` cannot be updated, and creating a link requires owning both entries.
 - **Validation in layers:** HTML attributes for quick feedback, server-side checks in every Server Action, and `CHECK` constraints in Postgres as the final guard.
-- **IDs never come from the browser for writes.** They're bound on the server with `.bind()`.
+- **The browser is not trusted for ownership.** IDs it sends, such as a link target, are checked by Row Level Security.
 - Sessions are verified with `getClaims()`. Only the publishable key is used; the secret key never leaves the developer's machine.
 
 ## Design decisions
@@ -125,7 +127,7 @@ supabase/
 
 ## Roadmap
 
-- [ ] Links between entries ("this bug came from that ticket")
+- [x] Links between entries ("this bug came from that ticket")
 - [ ] Full data export
 - [ ] Demo account and screenshots
 - [ ] Hybrid search (full-text plus semantic search with pgvector), once there's enough real data to justify it
