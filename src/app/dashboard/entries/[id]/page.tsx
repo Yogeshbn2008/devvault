@@ -11,6 +11,8 @@ import type { EntryDetail } from "@/lib/types";
 import { updateEntry, deleteEntry } from "./actions";
 import EditForm from "./edit-form";
 import DeleteButton from "./delete-button";
+import EntryLinks, { type LinkedEntry } from "./entry-links";
+import { addLink, removeLink } from "./link-actions";
 
 type EntryPageProps = {
   params: Promise<{ id: string }>;
@@ -58,6 +60,32 @@ async function EntryDetailView({ params }: EntryPageProps) {
   const updateThisEntry = updateEntry.bind(null, entry.id);
   const deleteThisEntry = deleteEntry.bind(null, entry.id);
 
+  // Links with this entry on either side, plus your other entries
+  const [{ data: linkRows, error: linkError }, { data: otherRows }] = await Promise.all([
+    supabase
+      .from("entry_links")
+      .select("source_id, target_id, relation")
+      .or(`source_id.eq.${entry.id},target_id.eq.${entry.id}`),
+    supabase
+      .from("entries")
+      .select("id, type, title")
+      .neq("id", entry.id)
+      .order("created_at", { ascending: false }),
+  ]);
+  if (linkError) throw new Error(linkError.message);
+
+  const others = (otherRows ?? []) as LinkedEntry[];
+  const links = (linkRows ?? []).flatMap((row) => {
+    const isSource = row.source_id === entry.id;
+    const other = others.find((o) => o.id === (isSource ? row.target_id : row.source_id));
+    if (!other) return [];
+    const label =
+      row.relation === "related" ? "Related to" : isSource ? "Caused by" : "Caused";
+    return [{ sourceId: String(row.source_id), targetId: String(row.target_id), label, other }];
+  });
+  const options = others.filter((o) => !links.some((l) => l.other.id === o.id));
+  const addLinkToThisEntry = addLink.bind(null, entry.id);
+
   return (
     <div className="mt-6">
       <p className="text-xs uppercase tracking-wide text-muted-foreground">{entry.type}</p>
@@ -67,6 +95,12 @@ async function EntryDetailView({ params }: EntryPageProps) {
       )}
 
             <EditForm entry={entry} tagNames={tagNames} action={updateThisEntry} />
+      <EntryLinks
+        links={links}
+        options={options}
+        addAction={addLinkToThisEntry}
+        removeAction={removeLink}
+      />
       <DeleteButton action={deleteThisEntry} />
     </div>
   );
