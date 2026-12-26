@@ -32,7 +32,6 @@ const navItems = [
   { href: "/dashboard/entries", label: "Entries", icon: "📋" },
   { href: "/dashboard/revision", label: "Revision", icon: "🔄" },
   { href: "/dashboard/resume", label: "Resume", icon: "📄" },
-  { href: "/dashboard/settings", label: "Settings", icon: "⚙️" },
 ];
 
 export default function DashboardLayout({
