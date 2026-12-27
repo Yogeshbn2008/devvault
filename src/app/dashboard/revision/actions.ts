@@ -32,27 +32,17 @@ export async function reviewEntry(id: string, grade: Grade) {
     grade
   );
 
-  // 3. Save the new state on the entry
-  const { error: updateError } = await supabase
-    .from("entries")
-    .update({
-      interval_days: result.intervalDays,
-      ease_factor: result.easeFactor,
-      review_count: result.reviewCount,
-      last_reviewed_at: new Date().toISOString(),
-      next_review_at: result.nextReviewAt.toISOString(),
-    })
-    .eq("id", id);
-  if (updateError) throw new Error(updateError.message);
-
-  // 4. Add a row to the review history (append-only table)
-  const { error: insertError } = await supabase.from("reviews").insert({
-    entry_id: id,
-    grade,
-    new_interval_days: result.intervalDays,
+  // 3. Save the new state AND the history row in one transaction
+  const { error: saveError } = await supabase.rpc("save_review", {
+    p_entry_id: id,
+    p_grade: grade,
+    p_interval_days: result.intervalDays,
+    p_ease_factor: result.easeFactor,
+    p_review_count: result.reviewCount,
+    p_next_review_at: result.nextReviewAt.toISOString(),
   });
-  if (insertError) throw new Error(insertError.message);
+  if (saveError) throw new Error(saveError.message);
 
-  // 5. Re-render the page → the next due entry appears
+  // 4. Re-render the page → the next due entry appears
   refresh();
 }

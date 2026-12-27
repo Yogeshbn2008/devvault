@@ -300,3 +300,44 @@ create policy "Users can remove their own entry links"
     exists (select 1 from public.entries e
             where e.id = source_id and e.user_id = (select auth.uid()))
   );
+
+
+-- =========================================================
+-- v6: SAVE A REVIEW IN ONE TRANSACTION
+-- =========================================================
+create or replace function public.save_review(
+  p_entry_id       uuid,
+  p_grade          text,
+  p_interval_days  integer,
+  p_ease_factor    numeric,
+  p_review_count   integer,
+  p_next_review_at timestamptz
+)
+returns void
+language plpgsql
+security invoker          -- runs as the caller, so RLS still applies
+set search_path = ''      -- forces full names like public.entries
+as $$
+begin
+  update public.entries
+  set interval_days    = p_interval_days,
+      ease_factor      = p_ease_factor,
+      review_count     = p_review_count,
+      last_reviewed_at = now(),
+      next_review_at   = p_next_review_at
+  where id = p_entry_id;
+
+  -- RLS hides other users' rows, so nothing gets updated
+  if not found then
+    raise exception 'Entry not found';
+  end if;
+
+  insert into public.reviews (entry_id, grade, new_interval_days)
+  values (p_entry_id, p_grade, p_interval_days);
+end;
+$$;
+
+revoke execute on function public.save_review(uuid, text, integer, numeric, integer, timestamptz)
+  from public, anon;
+grant execute on function public.save_review(uuid, text, integer, numeric, integer, timestamptz)
+  to authenticated;
