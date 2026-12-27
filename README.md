@@ -77,7 +77,7 @@ The full schema, including all RLS policies, is in [`supabase/schema.sql`](supab
 
 ### Known limitations
 
-- Saving tags and saving a review each take several requests rather than one transaction; a failure halfway can leave partial data.
+- Reviews and tag replacement are each atomic, but saving an entry and then its tags is still two requests, so tags can fail after the entry is saved.
 - The streak uses Indian Standard Time for all users.
 - Tags aren't included in full-text search (tag chips cover that for now).
 - Email confirmation is off until a custom email provider is set up.

@@ -341,3 +341,33 @@ revoke execute on function public.save_review(uuid, text, integer, numeric, inte
   from public, anon;
 grant execute on function public.save_review(uuid, text, integer, numeric, integer, timestamptz)
   to authenticated;
+
+
+-- =========================================================
+-- v7: REPLACE AN ENTRY'S TAGS IN ONE TRANSACTION
+-- =========================================================
+create or replace function public.set_entry_tags(p_entry_id uuid, p_names text[])
+returns void
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  -- RLS means this only finds your own entry
+  if not exists (select 1 from public.entries where id = p_entry_id) then
+    raise exception 'Entry not found';
+  end if;
+
+  delete from public.entry_tags where entry_id = p_entry_id;
+
+  insert into public.tags (name)
+  select unnest(p_names)
+  on conflict (user_id, name) do nothing;
+
+  insert into public.entry_tags (entry_id, tag_id)
+  select p_entry_id, id from public.tags where name = any (p_names);
+end;
+$$;
+
+revoke execute on function public.set_entry_tags(uuid, text[]) from public, anon;
+grant execute on function public.set_entry_tags(uuid, text[]) to authenticated;

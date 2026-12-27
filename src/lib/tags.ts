@@ -25,39 +25,11 @@ export async function setEntryTags(
   entryId: string,
   names: string[]
 ): Promise<string | null> {
-  // 1. Make sure every tag exists.
-  //    SQL: INSERT INTO tags (name) VALUES (...) ON CONFLICT (user_id, name) DO NOTHING
-  if (names.length > 0) {
-    const { error } = await supabase
-      .from("tags")
-      .upsert(
-        names.map((name) => ({ name })),
-        { onConflict: "user_id,name", ignoreDuplicates: true }
-      );
-    if (error) return error.message;
-  }
+  // One RPC = one transaction: old links are removed and new ones added together
+  const { error } = await supabase.rpc("set_entry_tags", {
+    p_entry_id: entryId,
+    p_names: names,
+  });
 
-  // 2. Remove the entry's old links (RLS: only links on MY entries)
-  const { error: deleteError } = await supabase
-    .from("entry_tags")
-    .delete()
-    .eq("entry_id", entryId);
-  if (deleteError) return deleteError.message;
-
-  if (names.length === 0) return null;
-
-  // 3. Look up the ids of the tags we need (RLS: only MY tags)
-  const { data: tags, error: selectError } = await supabase
-    .from("tags")
-    .select("id")
-    .in("name", names); // SQL: WHERE name IN ('jwt', 'auth')
-  if (selectError) return selectError.message;
-
-  // 4. Link them: one entry_tags row per tag
-  const { error: linkError } = await supabase
-    .from("entry_tags")
-    .insert(tags.map((tag) => ({ entry_id: entryId, tag_id: tag.id })));
-  if (linkError) return linkError.message;
-
-  return null;
+  return error ? error.message : null;
 }
