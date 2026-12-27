@@ -17,6 +17,7 @@ During an internship you work on dozens of tickets and debug problems in unfamil
 - **Filters in the URL:** filter by type, tag and search text together (`?type=bug&tag=supabase&q=timeout`). Filtered views survive a refresh and can be bookmarked.
 - **Tags:** many-to-many tagging, click any tag chip to filter.
 - **Entry links:** connect entries as "related to" or "caused by"; each link shows on both entries.
+- **Data export:** download your entries, tags, links and review history as JSON.
 - **Revision mode:** spaced repetition with the SM-2 algorithm (Again / Hard / Good / Easy). Explain the entry out loud first, then reveal your notes and grade yourself. Each button previews its next interval.
 - **Resume page:** entries marked ⭐ resume-worthy, grouped by type, with one-click Markdown export.
 - **Dashboard:** entry counts, entries due for revision, entries needing details, and a daily review streak.
@@ -128,6 +129,6 @@ supabase/
 ## Roadmap
 
 - [x] Links between entries ("this bug came from that ticket")
-- [ ] Full data export
+- [x] Full data export
 - [ ] Demo account and screenshots
 - [ ] Hybrid search (full-text plus semantic search with pgvector), once there's enough real data to justify it

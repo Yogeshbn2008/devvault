@@ -22,6 +22,14 @@ export default function DashboardPage() {
       <Suspense fallback={<p className="text-sm text-muted-foreground">Loading your stats...</p>}>
         <DashboardStats />
       </Suspense>
+
+      <a
+        href="/dashboard/export"
+        download
+        className="inline-block mt-8 px-3 py-1.5 text-sm border border-border rounded-lg hover:bg-muted"
+      >
+        Download my data (JSON)
+      </a>
     </div>
   );
 }
