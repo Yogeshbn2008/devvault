@@ -371,3 +371,32 @@ $$;
 
 revoke execute on function public.set_entry_tags(uuid, text[]) from public, anon;
 grant execute on function public.set_entry_tags(uuid, text[]) to authenticated;
+
+
+-- =========================================================
+-- v8: READ-ONLY DEMO ACCOUNT
+-- =========================================================
+do $$
+declare
+  demo_id uuid;
+  t text;
+begin
+  -- Use the ID, which stays the same even if the email is changed
+  select id into demo_id from auth.users where email = 'demo@devvault.app';
+  if demo_id is null then
+    raise exception 'Demo user not found';
+  end if;
+
+  foreach t in array array['entries', 'tags', 'entry_tags', 'reviews', 'entry_links']
+  loop
+    execute format('create policy "Demo cannot insert" on public.%I
+      as restrictive for insert to authenticated
+      with check ((select auth.uid()) <> %L)', t, demo_id);
+    execute format('create policy "Demo cannot update" on public.%I
+      as restrictive for update to authenticated
+      using ((select auth.uid()) <> %L)', t, demo_id);
+    execute format('create policy "Demo cannot delete" on public.%I
+      as restrictive for delete to authenticated
+      using ((select auth.uid()) <> %L)', t, demo_id);
+  end loop;
+end $$;
