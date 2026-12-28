@@ -9,7 +9,7 @@ export default function LogoutButton() {
 
   const handleLogout = async () => {
     const supabase = createClient();
-    await supabase.auth.signOut(); // deletes the session cookies
+    await supabase.auth.signOut({ scope: "local" }); // deletes the session cookies
     router.push("/login");
     router.refresh();
   };

@@ -11,6 +11,7 @@
 
 
 import Link from "next/link";
+import TryDemoButton from "./try-demo-button";
 
 // Link is Next.js's replacement for <a> tags
 // It pre-fetches the destination page, so navigation feels instant
@@ -66,6 +67,7 @@ export default function Home() {
           >
             Get started — it&apos;s free
           </Link>
+          <TryDemoButton />
           <Link
             href="#features"
             className="inline-flex items-center justify-center px-6 py-3 text-sm font-medium border border-border rounded-lg hover:bg-muted transition-colors"

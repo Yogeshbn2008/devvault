@@ -26,6 +26,7 @@ import { Suspense } from "react";
 import UserInfo from "@/components/user-info";
 import LogoutButton from "@/components/logout-button";
 import MobileNav from "./mobile-nav";
+import DemoBanner from "./demo-banner";
 
 // Navigation items — we'll expand this as we build features
 const navItems = [
@@ -87,6 +88,9 @@ export default function DashboardLayout({
         {/* {children} is whatever page matches the current URL */}
         {/* /dashboard → dashboard/page.tsx */}
         {/* /dashboard/entries → dashboard/entries/page.tsx */}
+        <Suspense fallback={null}>
+          <DemoBanner />
+        </Suspense>
         {children}
       </main>
     </div>
