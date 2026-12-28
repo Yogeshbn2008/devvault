@@ -46,3 +46,6 @@ body {
   background: var(--background);
   color: var(--foreground);
 }
+
+/* Text and borders inside navy areas */
+.on-navy { --muted-foreground: #b8c2dc; --foreground: #ffffff; --border: #2b3a63; }

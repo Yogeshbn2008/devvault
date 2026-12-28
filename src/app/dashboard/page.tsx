@@ -13,7 +13,7 @@ export default function DashboardPage() {
     <div>
       {/* Page header */}
       <div className="mb-8">
-        <h1 className="text-2xl font-bold">Dashboard</h1>
+        <h1 className="text-2xl font-bold">Overview</h1>
         <p className="text-muted-foreground mt-1">
           Your engineering experience at a glance.
         </p>

@@ -26,6 +26,7 @@ import { Suspense } from "react";
 import UserInfo from "@/components/user-info";
 import LogoutButton from "@/components/logout-button";
 import MobileNav from "./mobile-nav";
+import NavLinks from "./nav-links";
 import DemoBanner from "./demo-banner";
 
 // Navigation items — we'll expand this as we build features
@@ -52,31 +53,13 @@ export default function DashboardLayout({
       </MobileNav>
 
       {/* ===== SIDEBAR ===== */}
-      <aside className="w-64 border-r border-border bg-card p-6 hidden md:flex flex-col">
-        {/* Logo */}
-        <Link href="/dashboard" className="text-xl font-bold mb-8">
-          ⚡ DevVault
-        </Link>
-
-        {/* Navigation */}
-        <nav className="flex flex-col gap-1 flex-1">
-          {navItems.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="flex items-center gap-3 px-3 py-2 text-sm rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-            >
-              <span>{item.icon}</span>
-              <span>{item.label}</span>
-            </Link>
-          ))}
-        </nav>
-
-        {/* User section at bottom */}
-        <div className="pt-4 border-t border-border">
-                   <Suspense
-            fallback={<p className="text-xs text-muted-foreground">Loading...</p>}
-          >
+      <aside className="on-navy hidden w-60 flex-col bg-sidebar p-5 text-white md:flex">
+        <Link href="/dashboard" className="mb-8 px-3.5 text-xl font-bold">DevVault</Link>
+        <div className="flex-1">
+          <NavLinks items={navItems} />
+        </div>
+        <div className="border-t border-border pt-4">
+          <Suspense fallback={<p className="text-xs text-muted-foreground">Loading...</p>}>
             <UserInfo />
           </Suspense>
           <LogoutButton />
@@ -84,7 +67,7 @@ export default function DashboardLayout({
       </aside>
 
       {/* ===== MAIN CONTENT ===== */}
-      <main className="flex-1 min-w-0 p-4 md:p-8">
+      <main className="flex-1 min-w-0 p-4 md:p-10">
         {/* {children} is whatever page matches the current URL */}
         {/* /dashboard → dashboard/page.tsx */}
         {/* /dashboard/entries → dashboard/entries/page.tsx */}

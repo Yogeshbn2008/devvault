@@ -5,7 +5,11 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { reviewStreak } from "@/lib/streak";
 
-const TYPE_ICONS: Record<string, string> = { ticket: "🎫", bug: "🐛", learning: "💡" };
+const TYPES: Record<string, { label: string; bar: string; text: string }> = {
+  ticket: { label: "Ticket", bar: "bg-ticket", text: "text-ticket" },
+  bug: { label: "Bug", bar: "bg-bug", text: "text-bug" },
+  learning: { label: "Learning", bar: "bg-learning", text: "text-learning" },
+};
 
 export default async function DashboardStats() {
   const supabase = await createClient();
@@ -41,98 +45,53 @@ export default async function DashboardStats() {
   const streak = reviewStreak((reviews.data ?? []).map((r) => r.reviewed_at));
   const recentEntries = recent.data ?? [];
 
+  const stats = [
+    ["Entries", total.count],
+    ["Tickets", tickets.count],
+    ["Bugs", bugs.count],
+    ["Learnings", learnings.count],
+    ["Need details", needsDetails.count],
+  ] as const;
+  const dueCount = due.count ?? 0;
+
   return (
-    <>
-      <div className="grid gap-4 grid-cols-2 md:grid-cols-4">
-        <StatCard label="Total Entries" value={total.count ?? 0} icon="📋" />
-        <StatCard label="Tickets" value={tickets.count ?? 0} icon="🎫" />
-        <StatCard label="Bugs Debugged" value={bugs.count ?? 0} icon="🐛" />
-        <StatCard label="Concepts Learned" value={learnings.count ?? 0} icon="💡" />
-      </div>
+    <div className="space-y-6">
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-primary p-7 text-white">
+        <div>
+          <p className="text-2xl font-semibold">
+            {dueCount === 0 ? "All caught up" : `Due for revision: ${dueCount}`}
+          </p>
+          <p className="mt-1 text-white/85">Review streak in days: {streak}</p>
+        </div>
+        <Link href="/dashboard/revision" className="rounded-lg bg-white px-5 py-3 text-sm font-semibold text-primary">
+          Open revision
+        </Link>
+      </section>
 
-      <div className="grid gap-4 grid-cols-1 md:grid-cols-3 mt-4">
-        <StatCard
-          label="Due for revision"
-          value={due.count ?? 0}
-          icon="🔄"
-          href="/dashboard/revision"
-        />
-        <StatCard
-          label="Need details"
-          value={needsDetails.count ?? 0}
-          icon="✏️"
-          href="/dashboard/entries"
-        />
-        <StatCard label="Day review streak" value={streak} icon="🔥" />
-      </div>
-
-      <div className="mt-12">
-        <h2 className="text-lg font-semibold mb-4">Recent Entries</h2>
-        {recentEntries.length === 0 ? (
-          <div className="rounded-xl border border-border p-12 text-center">
-            <p className="text-muted-foreground">
-              No entries yet. Start by recording your first ticket or learning.
-            </p>
-            <Link
-              href="/dashboard/entries"
-              className="inline-block mt-4 text-sm font-medium text-primary hover:underline"
-            >
-              Create your first entry →
-            </Link>
+      <section className="flex flex-wrap gap-6 rounded-2xl border border-border bg-card px-7 py-5">
+        {stats.map(([label, value]) => (
+          <div key={label} className="min-w-28 flex-1">
+            <p className="text-3xl font-semibold">{value ?? 0}</p>
+            <p className="text-sm text-muted-foreground">{label}</p>
           </div>
-        ) : (
-          <ul className="space-y-2">
-            {recentEntries.map((entry) => (
-              <li key={entry.id}>
-                <Link
-                  href={`/dashboard/entries/${entry.id}`}
-                  className="flex items-center gap-3 rounded-lg border border-border bg-card px-4 py-3 hover:bg-muted transition-colors"
-                >
-                  <span>{TYPE_ICONS[entry.type] ?? "📝"}</span>
-                  <span className="flex-1 font-medium">{entry.title}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {new Date(entry.created_at).toLocaleDateString("en-IN", {
-                      day: "numeric",
-                      month: "short",
-                    })}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+        ))}
+      </section>
+
+      <section className="rounded-2xl border border-border bg-card px-7 py-5">
+        <h2 className="mb-3 text-lg font-semibold">Recent entries</h2>
+        {recentEntries.length === 0 && (
+          <p className="text-muted-foreground">
+            No entries yet. <Link href="/dashboard/entries" className="text-primary">Add your first one</Link>
+          </p>
         )}
-      </div>
-    </>
-  );
-}
-
-// Moved here from page.tsx. With href it becomes a clickable link.
-function StatCard({
-  label,
-  value,
-  icon,
-  href,
-}: {
-  label: string;
-  value: number;
-  icon: string;
-  href?: string; // "?" = optional prop
-}) {
-  const content = (
-    <>
-      <span className="text-2xl">{icon}</span>
-      <p className="mt-3 text-2xl font-bold">{value}</p>
-      <p className="text-sm text-muted-foreground">{label}</p>
-    </>
-  );
-
-  const className = "block rounded-xl border border-border bg-card p-6";
-
-  return href ? (
-    <Link href={href} className={`${className} hover:bg-muted transition-colors`}>
-      {content}
-    </Link>
-  ) : (
-    <div className={className}>{content}</div>
+        {recentEntries.map((entry) => (
+          <Link key={entry.id} href={`/dashboard/entries/${entry.id}`} className="flex items-center gap-4 border-t border-border py-4 hover:bg-muted">
+            <span className={`h-8 w-1 rounded ${TYPES[entry.type]?.bar}`} />
+            <span className="min-w-0 flex-1 font-semibold">{entry.title}</span>
+            <span className={`text-sm font-semibold ${TYPES[entry.type]?.text}`}>{TYPES[entry.type]?.label}</span>
+          </Link>
+        ))}
+      </section>
+    </div>
   );
 }
