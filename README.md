@@ -4,6 +4,8 @@
 
 **Live:** https://devvault-drab.vercel.app/ (login required)
 
+[![CI](https://github.com/Yogeshbn2008/devvault/actions/workflows/ci.yml/badge.svg)](https://github.com/Yogeshbn2008/devvault/actions/workflows/ci.yml)
+
 > 🚧 In active development. The first real user is a senior starting a 6-month internship in February 2027.
 
 ## Why
