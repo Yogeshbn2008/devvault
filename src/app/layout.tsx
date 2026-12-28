@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { Manrope } from "next/font/google";
+
+const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope" });
 
 // METADATA — sets the <title> and <meta name="description"> tags
 // This is a Next.js feature — no need for react-helmet or manual <Head> components.
@@ -19,7 +22,7 @@ export const metadata: Metadata = {
 // put a navbar here, and it never re-renders on navigation.
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className="h-full antialiased">
+    <html lang="en" className={`${manrope.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-background text-foreground font-sans">
         {children}
       </body>

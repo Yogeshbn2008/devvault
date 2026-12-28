@@ -13,15 +13,16 @@
 */
 
 :root {
-  --background: #ffffff;
-  --foreground: #0f172a;
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;
-  --primary: #2563eb;
+  color-scheme: light;
+  --background: #f6f5f2;
+  --foreground: #161c2e;
+  --muted: #eceae5;
+  --muted-foreground: #5d6475;
+  --primary: #3346b8;
   --primary-foreground: #ffffff;
-  --border: #e2e8f0;
+  --border: #e8e6e1;
   --card: #ffffff;
-  --card-foreground: #0f172a;
+  --card-foreground: #161c2e;
 }
 
 @theme inline {
@@ -34,22 +35,11 @@
   --color-border: var(--border);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
-}
-
-/* Dark mode — these override :root when the user prefers dark */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0f172a;
-    --foreground: #f1f5f9;
-    --muted: #1e293b;
-    --muted-foreground: #94a3b8;
-    --primary: #3b82f6;
-    --primary-foreground: #ffffff;
-    --border: #334155;
-    --card: #1e293b;
-    --card-foreground: #f1f5f9;
-  }
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --color-sidebar: #131c36;
+  --color-ticket: #0f6b63;
+  --color-bug: #b4322a;
+  --color-learning: #6b45a8;
 }
 
 body {
