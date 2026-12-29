@@ -14,15 +14,15 @@
 
 :root {
   color-scheme: light;
-  --background: #f6f5f2;
-  --foreground: #161c2e;
+  --background: #fafaf9;
+  --foreground: #1c1917;
   --muted: #eceae5;
   --muted-foreground: #5d6475;
-  --primary: #3346b8;
+  --primary: #a16207;
   --primary-foreground: #ffffff;
-  --border: #e8e6e1;
+  --border: #d6d3d1;
   --card: #ffffff;
-  --card-foreground: #161c2e;
+  --card-foreground: #1c1917;
 }
 
 @theme inline {
@@ -36,7 +36,7 @@
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
-  --color-sidebar: #131c36;
+  --color-sidebar: #1c1917;
   --color-ticket: #0f6b63;
   --color-bug: #b4322a;
   --color-learning: #6b45a8;
@@ -48,4 +48,4 @@ body {
 }
 
 /* Text and borders inside navy areas */
-.on-navy { --muted-foreground: #b8c2dc; --foreground: #ffffff; --border: #2b3a63; }
+.on-navy { --muted-foreground: #d6d3d1; --foreground: #ffffff; --border: #44403c; }

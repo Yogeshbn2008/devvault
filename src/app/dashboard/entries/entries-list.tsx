@@ -6,9 +6,9 @@ import { createClient } from "@/lib/supabase/server";
 import { isEntryType, type EntryWithTags } from "@/lib/types";
 
 const TYPE_STYLES = {
-  ticket: { icon: "🎫", label: "Ticket" },
-  bug: { icon: "🐛", label: "Bug" },
-  learning: { icon: "💡", label: "Learning" },
+  ticket: { label: "Ticket", bar: "bg-ticket", text: "text-ticket" },
+  bug: { label: "Bug", bar: "bg-bug", text: "text-bug" },
+  learning: { label: "Learning", bar: "bg-learning", text: "text-learning" },
 };
 
 type EntriesListProps = {
@@ -67,7 +67,6 @@ export default async function EntriesList({ searchParams }: EntriesListProps) {
    if (entries.length === 0 && search) {
     return (
       <div className="rounded-xl border border-border border-dashed p-16 text-center">
-        <div className="text-4xl mb-4">🔍</div>
         <h3 className="text-lg font-semibold">No results for &ldquo;{search}&rdquo;</h3>
         <p className="text-sm text-muted-foreground mt-2 max-w-sm mx-auto">
           Try a different word, or remove the type/tag filter.
@@ -79,7 +78,6 @@ export default async function EntriesList({ searchParams }: EntriesListProps) {
   if (entries.length === 0) {
     return (
       <div className="rounded-xl border border-border border-dashed p-16 text-center">
-        <div className="text-4xl mb-4">📝</div>
         <h3 className="text-lg font-semibold">No entries yet</h3>
         <p className="text-sm text-muted-foreground mt-2 max-w-sm mx-auto">
           Use the form above to record your first ticket, bug or learning.
@@ -89,52 +87,44 @@ export default async function EntriesList({ searchParams }: EntriesListProps) {
   }
 
   return (
-    <ul className="space-y-3">
+    <ul className="divide-y divide-border rounded-2xl border border-border bg-card">
       {entries.map((entry) => (
-        <li key={entry.id} className="rounded-xl border border-border bg-card p-4">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span>
-              {TYPE_STYLES[entry.type].icon} {TYPE_STYLES[entry.type].label}
-            </span>
-            <span>·</span>
-            <span>
-              {new Date(entry.created_at).toLocaleDateString("en-IN", {
-                day: "numeric",
-                month: "short",
-              })}
-            </span>
-            {entry.needs_details && (
-              <span className="ml-auto rounded-full bg-muted px-2 py-0.5">
-                Needs details
+        <li key={entry.id} className="flex gap-4 px-6 py-5">
+          <span className={`w-1 shrink-0 rounded ${TYPE_STYLES[entry.type].bar}`} />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+              <span className={`font-semibold ${TYPE_STYLES[entry.type].text}`}>
+                {TYPE_STYLES[entry.type].label}
               </span>
+              <span>
+                {new Date(entry.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+              </span>
+              {entry.needs_details && (
+                <span className="ml-auto rounded-full bg-muted px-2.5 py-0.5">Needs details</span>
+              )}
+            </div>
+            <h3 className="mt-1 text-base font-semibold">
+              <Link href={`/dashboard/entries/${entry.id}`} className="hover:underline">
+                {entry.title}
+              </Link>
+            </h3>
+            {entry.what_happened && (
+              <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{entry.what_happened}</p>
             )}
-          </div>
-                    <h3 className="mt-2 font-medium">
-            <Link href={`/dashboard/entries/${entry.id}`} className="hover:underline">
-              {entry.title}
-            </Link>
-          </h3>
-          {entry.what_happened && (
-            <p className="mt-1 text-sm text-muted-foreground line-clamp-2">
-                            {entry.what_happened}
-            </p>
-          )}
-          {entry.tags.length > 0 && (
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {entry.tags
-                .map((t) => t.name)
-                .sort()
-                .map((name) => (
+            {entry.tags.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {entry.tags.map((t) => t.name).sort().map((name) => (
                   <Link
                     key={name}
                     href={`/dashboard/entries?tag=${encodeURIComponent(name)}`}
-                    className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground hover:text-foreground"
+                    className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground hover:text-foreground"
                   >
                     #{name}
                   </Link>
                 ))}
-            </div>
-          )}
+              </div>
+            )}
+          </div>
         </li>
       ))}
     </ul>

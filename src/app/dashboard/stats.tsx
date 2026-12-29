@@ -56,14 +56,14 @@ export default async function DashboardStats() {
 
   return (
     <div className="space-y-6">
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-primary p-7 text-white">
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-sidebar p-7 text-white">
         <div>
           <p className="text-2xl font-semibold">
             {dueCount === 0 ? "All caught up" : `Due for revision: ${dueCount}`}
           </p>
           <p className="mt-1 text-white/85">Review streak in days: {streak}</p>
         </div>
-        <Link href="/dashboard/revision" className="rounded-lg bg-white px-5 py-3 text-sm font-semibold text-primary">
+        <Link href="/dashboard/revision" className="rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-white">
           Open revision
         </Link>
       </section>

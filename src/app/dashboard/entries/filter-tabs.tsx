@@ -7,9 +7,9 @@ import { isEntryType } from "@/lib/types";
 
 const TABS = [
   { label: "All", value: null },
-  { label: "🎫 Tickets", value: "ticket" },
-  { label: "🐛 Bugs", value: "bug" },
-  { label: "💡 Learnings", value: "learning" },
+  { label: "Tickets", value: "ticket" },
+  { label: "Bugs", value: "bug" },
+  { label: "Learnings", value: "learning" },
 ];
 
 type FilterTabsProps = {
