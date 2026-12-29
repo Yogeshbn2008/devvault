@@ -20,6 +20,8 @@ During an internship you work on dozens of tickets and debug problems in unfamil
 - **Tags:** many-to-many tagging, click any tag chip to filter.
 - **Entry links:** connect entries as "related to" or "caused by"; each link shows on both entries.
 - **Data export:** download your entries, tags, links and review history as JSON.
+- **Similar entries:** each entry suggests related past ones by shared tags and title words.
+- **Timeline:** entries grouped by month (IST) with counts.
 - **Revision mode:** spaced repetition with the SM-2 algorithm (Again / Hard / Good / Easy). Explain the entry out loud first, then reveal your notes and grade yourself. Each button previews its next interval.
 - **Resume page:** entries marked ⭐ resume-worthy, grouped by type, with one-click Markdown export.
 - **Dashboard:** entry counts, entries due for revision, entries needing details, and a daily review streak.

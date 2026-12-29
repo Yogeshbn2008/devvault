@@ -34,6 +34,7 @@ const navItems = [
   { href: "/dashboard", label: "Overview", icon: "📊" },
   { href: "/dashboard/entries", label: "Entries", icon: "📋" },
   { href: "/dashboard/revision", label: "Revision", icon: "🔄" },
+  { href: "/dashboard/timeline", label: "Timeline", icon: "" },
   { href: "/dashboard/resume", label: "Resume", icon: "📄" },
 ];
 
