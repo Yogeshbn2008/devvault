@@ -400,3 +400,44 @@ begin
       using ((select auth.uid()) <> %L)', t, demo_id);
   end loop;
 end $$;
+
+
+-- =========================================================
+-- v9: SIMILAR PAST ENTRIES
+-- =========================================================
+create or replace function public.similar_entries(p_entry_id uuid)
+returns table (id uuid, type text, title text)
+language sql
+stable
+security invoker          -- RLS limits results to your own entries
+set search_path = ''
+as $$
+  with source as (
+    select e.id,
+      -- title words joined with OR, so any shared word can match
+      (select string_agg('''' || replace(w, '''', '''''') || '''', ' | ')
+       from unnest(tsvector_to_array(to_tsvector('english', e.title))) as w
+      )::tsquery as words
+    from public.entries e
+    where e.id = p_entry_id
+  ),
+  scored as (
+    select e.id, e.type::text as type, e.title::text as title, e.created_at,
+      coalesce(ts_rank(e.search, s.words), 0) as text_score,
+      (select count(*)
+       from public.entry_tags a
+       join public.entry_tags b on b.tag_id = a.tag_id
+       where a.entry_id = s.id and b.entry_id = e.id) as shared_tags
+    from public.entries e
+    cross join source s
+    where e.id <> s.id
+  )
+  select id, type, title
+  from scored
+  where shared_tags > 0 or text_score > 0
+  order by shared_tags + text_score desc, created_at desc
+  limit 3;
+$$;
+
+revoke execute on function public.similar_entries(uuid) from public, anon;
+grant execute on function public.similar_entries(uuid) to authenticated;
