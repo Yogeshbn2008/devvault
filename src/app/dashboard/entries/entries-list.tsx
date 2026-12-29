@@ -33,20 +33,15 @@ export default async function EntriesList({ searchParams }: EntriesListProps) {
   // SQL equivalent:
   //   SELECT id, type, ... FROM entries ORDER BY created_at DESC;
   // No "WHERE user_id = ..." needed — RLS adds that for us.
-    let query = supabase
-    .from("entries")
-        .select(columns)
-    .order("created_at", { ascending: false });
+    // With ?q= we start from search_entries() (text OR tag name), otherwise from the table
+  const source = search
+    ? supabase.rpc("search_entries", { p_query: search }).select(columns)
+    : supabase.from("entries").select(columns);
+  let query = source.order("created_at", { ascending: false });
 
   // ?tag=supabase → only entries that have that tag
   if (activeTag) {
         query = query.eq("tag_filter.name", activeTag);
-  }
-
-  // ?q=timeout → full-text search on the generated "search" column
-  // SQL: WHERE search @@ websearch_to_tsquery('english', 'timeout')
-  if (search) {
-    query = query.textSearch("search", search, { type: "websearch", config: "english" });
   }
 
   // Only filter when the URL has a VALID type, e.g. ?type=bug

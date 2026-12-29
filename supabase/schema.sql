@@ -441,3 +441,29 @@ $$;
 
 revoke execute on function public.similar_entries(uuid) from public, anon;
 grant execute on function public.similar_entries(uuid) to authenticated;
+
+
+-- =========================================================
+-- v10: SEARCH ENTRY TEXT AND TAG NAMES
+-- =========================================================
+create or replace function public.search_entries(p_query text)
+returns setof public.entries   -- real entry rows, so the app can filter further
+language sql
+stable
+security invoker               -- RLS still applies
+set search_path = ''
+as $$
+  select e.*
+  from public.entries e
+  where e.search @@ websearch_to_tsquery('english', p_query)
+     or exists (
+       select 1
+       from public.entry_tags et
+       join public.tags t on t.id = et.tag_id
+       where et.entry_id = e.id
+         and t.name = lower(trim(p_query))
+     );
+$$;
+
+revoke execute on function public.search_entries(text) from public, anon;
+grant execute on function public.search_entries(text) to authenticated;
