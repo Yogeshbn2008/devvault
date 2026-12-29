@@ -13,6 +13,7 @@ import EditForm from "./edit-form";
 import DeleteButton from "./delete-button";
 import EntryLinks, { type LinkedEntry } from "./entry-links";
 import { addLink, removeLink } from "./link-actions";
+import SimilarEntries from "./similar-entries";
 
 type EntryPageProps = {
   params: Promise<{ id: string }>;
@@ -95,6 +96,7 @@ async function EntryDetailView({ params }: EntryPageProps) {
       )}
 
             <EditForm entry={entry} tagNames={tagNames} action={updateThisEntry} />
+      <SimilarEntries entryId={entry.id} />
       <EntryLinks
         links={links}
         options={options}
