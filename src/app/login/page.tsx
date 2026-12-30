@@ -118,6 +118,10 @@ export default function LoginPage() {
           </button>
         </form>
 
+        <p className="mt-4 text-center text-sm">
+          <Link href="/forgot-password" className="text-primary hover:underline">Forgot password?</Link>
+        </p>
+
         {/* Footer link */}
         <p className="mt-6 text-center text-sm text-muted-foreground">
           Don&apos;t have an account?{" "}
