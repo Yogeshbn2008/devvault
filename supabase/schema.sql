@@ -467,3 +467,15 @@ $$;
 
 revoke execute on function public.search_entries(text) from public, anon;
 grant execute on function public.search_entries(text) to authenticated;
+
+
+-- =========================================================
+-- v11: PING (used by the keep-awake job, returns no data)
+-- =========================================================
+create or replace function public.ping()
+returns integer
+language sql
+set search_path = ''
+as $$ select 1 $$;
+
+grant execute on function public.ping() to anon;

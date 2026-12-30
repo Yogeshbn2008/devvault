@@ -1,0 +1,20 @@
+name: Keep database awake
+
+on:
+  schedule:
+    - cron: "23 3 * * 1,4"   # Monday and Thursday, 08:53 IST
+  workflow_dispatch:          # adds a "Run workflow" button
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl --fail-with-body -X POST "$SUPABASE_URL/rest/v1/rpc/ping" \
+            -H "apikey: $SUPABASE_KEY" \
+            -H "Content-Type: application/json" -d '{}'
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ vars.SUPABASE_KEY }}
