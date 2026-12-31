@@ -24,6 +24,7 @@ During an internship you work on dozens of tickets and debug problems in unfamil
 - **Data export:** download your entries, tags, links and review history as JSON.
 - **Similar entries:** each entry suggests related past ones by shared tags and title words.
 - **Timeline:** entries grouped by month (IST) with counts.
+- **AI resume suggestions:** Gemini drafts bullets from the entries you tick (their text is sent to Google's free tier). Limited to 5 requests per user and 50 overall per day.
 - **Revision mode:** spaced repetition with the SM-2 algorithm (Again / Hard / Good / Easy). Explain the entry out loud first, then reveal your notes and grade yourself. Each button previews its next interval.
 - **Resume page:** entries marked ⭐ resume-worthy, grouped by type, with one-click Markdown export.
 - **Dashboard:** entry counts, entries due for revision, entries needing details, and a daily review streak.
@@ -146,6 +147,8 @@ supabase/
 └── schema.sql         tables, indexes, functions, grants and RLS policies
 .github/workflows/     ci.yml, keep-awake.yml
 ```
+
+AI suggestions also need `GEMINI_API_KEY` and `GEMINI_MODEL` in `.env.local`.
 
 ## Roadmap
 
