@@ -7,6 +7,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import type { EntryDetail, EntryType } from "@/lib/types";
 import CopyButton from "./copy-button";
+import AiSection from "./ai-section";
 
 const GROUPS: { type: EntryType; heading: string }[] = [
   { type: "ticket", heading: "🎫 Tickets & features" },
@@ -21,6 +22,10 @@ export default function ResumePage() {
       <p className="text-muted-foreground mt-1">
         Entries you marked ⭐ resume-worthy. Use them as raw material for resume bullets.
       </p>
+
+      <Suspense fallback={null}>
+        <AiSection />
+      </Suspense>
 
       <Suspense fallback={<p className="mt-8 text-sm text-muted-foreground">Loading...</p>}>
         <ResumeList />

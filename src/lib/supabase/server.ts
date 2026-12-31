@@ -1,10 +1,12 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 
 // Server client, used in Server Components, Server Actions and Route Handlers.
 // It reads the login session from the request's cookies.
 // "async" because cookies() is async in Next.js 15+.
 export async function createClient() {
+  await connection(); // run per request, so reading the clock is fine
   const cookieStore = await cookies();
 
   return createServerClient(
