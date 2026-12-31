@@ -479,3 +479,51 @@ set search_path = ''
 as $$ select 1 $$;
 
 grant execute on function public.ping() to anon;
+
+
+-- =========================================================
+-- v12: AI RATE LIMIT
+-- =========================================================
+create table public.ai_usage (
+  id      bigint generated always as identity primary key,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  used_at timestamptz not null default now()
+);
+create index ai_usage_used_at_idx on public.ai_usage (used_at);
+
+-- No grants and no policies: users cannot read or erase their usage
+alter table public.ai_usage enable row level security;
+revoke all on table public.ai_usage from anon, authenticated;
+
+create or replace function public.claim_ai_request()
+returns text
+language plpgsql
+security definer          -- runs as the owner, so it can use the locked table
+set search_path = ''
+as $$
+declare
+  uid uuid := (select auth.uid());
+begin
+  if uid is null or (select auth.jwt() ->> 'email') = 'demo@devvault.app' then
+    return 'not_allowed';
+  end if;
+
+  -- One claim at a time, so two clicks cannot both take the last slot
+  perform pg_advisory_xact_lock(hashtext('ai_usage'));
+
+  if (select count(*) from public.ai_usage
+      where user_id = uid and used_at > now() - interval '24 hours') >= 5 then
+    return 'user_limit';
+  end if;
+  if (select count(*) from public.ai_usage
+      where used_at > now() - interval '24 hours') >= 50 then
+    return 'app_limit';
+  end if;
+
+  insert into public.ai_usage (user_id) values (uid);
+  return 'ok';
+end;
+$$;
+
+revoke execute on function public.claim_ai_request() from public, anon;
+grant execute on function public.claim_ai_request() to authenticated;

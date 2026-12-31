@@ -13,17 +13,17 @@ export async function suggestBullets(_prev: AiState, formData: FormData): Promis
 
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
-  // Only listed accounts may spend your API quota (this also shuts out the demo)
-  const allowed = (process.env.AI_ALLOWED_EMAILS ?? "").split(",").map((e) => e.trim());
-  if (!auth?.claims?.email || !allowed.includes(auth.claims.email)) {
-    return fail("AI suggestions aren't enabled for this account.");
-  }
-
   const { data: entries, error } = await supabase
     .from("entries")
     .select("id, type, title, what_happened, root_cause, solution, lesson")
     .in("id", ids);
   if (error || !entries?.length) return fail("Couldn't load those entries.");
+
+  const { data: claim, error: claimError } = await supabase.rpc("claim_ai_request");
+  if (claimError) return fail("AI suggestions are unavailable right now.");
+  if (claim === "user_limit") return fail("You've used your 5 requests for today.");
+  if (claim === "app_limit") return fail("The app's daily AI limit is reached. Try tomorrow.");
+  if (claim !== "ok") return fail("AI suggestions aren't available for this account.");
 
   const prompt = `You help a software intern write resume bullets.
 From the entries below, pick the most significant problems solved (at most 5).
